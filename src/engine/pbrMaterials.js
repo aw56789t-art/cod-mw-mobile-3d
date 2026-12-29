@@ -20,6 +20,7 @@ function toTexture(canvas, repeatX = 1, repeatY = 1, isSRGB = false) {
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
   if (isSRGB) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
@@ -83,12 +84,23 @@ function buildNoiseMaps({
 
   aCtx.putImageData(aImg, 0, 0);
   rCtx.putImageData(rImg, 0, 0);
-  bCtx.putImageData(bImg, 0, 0);
+  // turn the height map into a normal map for proper surface relief
+  const nImg = bCtx.createImageData(size, size);
+  const h = (x, y) => bImg.data[(((y + size) % size) * size + ((x + size) % size)) * 4] / 255;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = (h(x - 1, y) - h(x + 1, y)) * 2.5;
+      const ny = (h(x, y + 1) - h(x, y - 1)) * 2.5;
+      const len = Math.hypot(nx, ny, 1);
+      nImg.data.set([(nx / len) * 127 + 128, (ny / len) * 127 + 128, (1 / len) * 127 + 128, 255], (y * size + x) * 4);
+    }
+  }
+  bCtx.putImageData(nImg, 0, 0);
 
   return {
     map: toTexture(albedoC, repeat[0], repeat[1], true),
     roughnessMap: toTexture(roughC, repeat[0], repeat[1], false),
-    bumpMap: toTexture(bumpC, repeat[0], repeat[1], false),
+    normalMap: toTexture(bumpC, repeat[0], repeat[1], false),
   };
 }
 

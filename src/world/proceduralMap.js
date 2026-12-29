@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { displaceGeometryWithNoise, fbm2D, ridged2D } from '../engine/noise.js';
+import { addMapDetails } from './mapDetails.js';
 
 /**
  * Builds a HIGH-POLY procedural "Shoot House / Shipment" combat arena with:
@@ -52,8 +53,8 @@ export function buildProceduralMap(scene, materials) {
   // --- 2. High-Poly Corrugated Shipping Containers ---
   function addContainer(w, h, d, x, y, z, mat) {
     // Subdivided box with 3D corrugated ribs along the long axis
-    const segsX = w > d ? 32 : 12;
-    const segsZ = d >= w ? 32 : 12;
+    const segsX = w > d ? Math.ceil(w * 24) : 12;
+    const segsZ = d >= w ? Math.ceil(d * 24) : 12;
     const geom = new THREE.BoxGeometry(w, h, d, segsX, 4, segsZ);
     const pos = geom.attributes.position;
     const longAlongZ = d >= w;
@@ -316,6 +317,8 @@ export function buildProceduralMap(scene, materials) {
   );
   ringMesh.position.set(0, 0.05, 0);
   mapGroup.add(ringMesh);
+
+  addMapDetails(mapGroup, materials, ARENA_HALF);
 
   scene.add(mapGroup);
 
