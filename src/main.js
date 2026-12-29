@@ -1,4 +1,5 @@
 import './style.css';
+import { SKINS, setSkin } from './models/proceduralWeapons.js';
 import { GameEngine } from './game/gameEngine.js';
 
 const container = document.getElementById('game-container');
@@ -108,3 +109,15 @@ document.getElementById('btn-deploy').addEventListener('click', () => engine.sta
 document.getElementById('btn-resume').addEventListener('click', () => engine.resumeMatch());
 document.getElementById('btn-restart').addEventListener('click', () => engine.startMatch());
 document.getElementById('btn-play-again').addEventListener('click', () => engine.startMatch());
+
+// Gun skin buttons in the lobby
+const skinRow = document.createElement('div');
+skinRow.style.cssText = 'display:flex;gap:8px;margin:0 0 14px';
+for (const name of Object.keys(SKINS)) {
+  const b = document.createElement('button');
+  b.className = 'btn-secondary';
+  b.textContent = name.toUpperCase();
+  b.onclick = () => setSkin(name);
+  skinRow.appendChild(b);
+}
+document.getElementById('btn-deploy').before(skinRow);

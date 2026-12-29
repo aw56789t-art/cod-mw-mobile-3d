@@ -1,5 +1,45 @@
 import * as THREE from 'three';
 
+const std = (color, metalness, roughness) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+const STEEL = std(0x8b9096, 1.0, 0.28);   // barrel, bolt, pins
+const METAL = std(0x3a3f46, 0.75, 0.45);  // receiver body (takes the skin)
+const RUBBER = std(0x141414, 0.0, 0.95);  // grips and butt pad
+
+function camo(colors) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = colors[0];
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = colors[1 + (i % (colors.length - 1))];
+    g.beginPath();
+    g.ellipse((i * 47) % 128, (i * 83) % 128, 6 + (i % 7) * 2, 4 + (i % 5), i, 0, 7);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(6, 6);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export const SKINS = {
+  black: { color: 0x3a3f46, metalness: 0.75 },
+  desert: { camo: ['#b59b6d', '#8a6f47', '#d2bd92', '#5f4d33'], metalness: 0.3 },
+  jungle: { camo: ['#4b5d33', '#2c3a1f', '#7a7a45', '#3d2f1e'], metalness: 0.3 },
+  gold: { color: 0xd9a92c, metalness: 1.0 },
+};
+
+// One shared material, so a new skin shows on every gun at once
+export function setSkin(name) {
+  const k = SKINS[name] || SKINS.black;
+  METAL.map = k.camo ? camo(k.camo) : null;
+  METAL.color.set(k.camo ? 0xffffff : k.color);
+  METAL.metalness = k.metalness;
+  METAL.needsUpdate = true;
+}
+
 export const WEAPON_CONFIGS = {
   m4a1: {
     id: 'm4a1',
@@ -108,6 +148,7 @@ function makeCurvedMag(width, height, depth, curve = 0.03) {
  * Procedurally constructs a HIGH-POLY 3D weapon model oriented along -Z (forward).
  */
 export function buildProceduralWeapon(weaponId, materials) {
+  materials = { ...materials, gunmetal: STEEL, tanPolymer: METAL, tacticalPolymer: RUBBER };
   const group = new THREE.Group();
   const gunmetal = materials.gunmetal;
   const poly = materials.tacticalPolymer;
@@ -153,7 +194,7 @@ export function buildProceduralWeapon(weaponId, materials) {
       [-0.12, -0.036], [0.12, -0.036], [0.12, 0.042], [-0.12, 0.042],
     ], 0.048, 0.005);
     recGeom.rotateY(Math.PI / 2);
-    addMesh(recGeom, gunmetal, 0, 0.002, 0);
+    addMesh(recGeom, METAL, 0, 0.002, 0);
 
     // Ejection port & Brass deflector
     addMesh(new THREE.BoxGeometry(0.008, 0.022, 0.065), poly, 0.028, 0.018, -0.01);
@@ -209,7 +250,7 @@ export function buildProceduralWeapon(weaponId, materials) {
       [-0.13, -0.036], [0.13, -0.036], [0.13, 0.042], [-0.13, 0.042],
     ], 0.044, 0.005);
     recGeom.rotateY(Math.PI / 2);
-    addMesh(recGeom, gunmetal, 0, 0, -0.02);
+    addMesh(recGeom, METAL, 0, 0, -0.02);
     addCyl(0.018, 0.018, 0.26, 0, 0.032, -0.04, gunmetal, Math.PI / 2, 20);
     addPicatinnyTeeth(0.06, -0.14, 0.052, 10);
 
@@ -285,6 +326,20 @@ export function buildProceduralWeapon(weaponId, materials) {
 
     muzzlePoint.position.set(0, 0.02, -0.71);
   }
+
+  const part = (geom, mat, x, y, z) => {
+    const m = new THREE.Mesh(geom, mat);
+    m.position.set(x, y, z);
+    group.add(m);
+    return m;
+  };
+  const rear = weaponId === 'mp5' ? 0.24 : 0.355;
+  part(new THREE.BoxGeometry(0.05, 0.11, 0.022), RUBBER, 0, -0.018, rear); // butt pad
+  for (let i = 0; i < 5; i++) part(new THREE.BoxGeometry(0.038, 0.006, 0.034), RUBBER, 0, -0.055 - i * 0.015, 0.07 + i * 0.004); // grip ridges
+  part(new THREE.BoxGeometry(0.004, 0.02, 0.06), STEEL, 0.031, 0.018, -0.015); // bolt
+  part(new THREE.BoxGeometry(0.006, 0.022, 0.006), STEEL, 0, -0.038, 0.018).rotation.x = 0.35; // trigger
+  for (const z of [-0.085, 0.04, 0.095]) part(new THREE.CylinderGeometry(0.006, 0.006, 0.058, 10), STEEL, 0, -0.008, z).rotation.z = Math.PI / 2; // pins
+  part(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 10), STEEL, -0.038, 0.02, 0.07).rotation.z = Math.PI / 2; // charging handle
 
   group.add(muzzlePoint);
   return { group, muzzlePoint };

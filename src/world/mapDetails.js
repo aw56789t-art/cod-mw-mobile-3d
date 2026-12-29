@@ -79,4 +79,24 @@ export function addMapDetails(group, materials, half) {
   const panes = new THREE.InstancedMesh(pane, glass, windows.length);
   windows.forEach((m, i) => panes.setMatrixAt(i, m));
   group.add(panes);
+
+  // Street lamps along the walls
+  const steel = new THREE.MeshStandardMaterial({ color: 0x6b7075, metalness: 0.9, roughness: 0.4 });
+  const lit = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffc977, emissiveIntensity: 2 });
+  const lampAt = (d, i, y) => {
+    const along = -18 + (i % 4) * 12, edge = (i % 2 ? 1 : -1) * (half - 0.8);
+    d.position.set(i < 4 ? along : edge, y, i < 4 ? edge : along);
+  };
+  scatter(new THREE.CylinderGeometry(0.07, 0.11, 6, 10), steel, 8, (d, i) => lampAt(d, i, 3));
+  scatter(new THREE.SphereGeometry(0.2, 12, 8), lit, 8, (d, i) => lampAt(d, i, 6.1));
+
+  // Stacked steel pipes in the corners
+  const pipe = new THREE.CylinderGeometry(0.34, 0.34, 4, 18, 1, true);
+  const pipeMat = steel.clone();
+  pipeMat.side = THREE.DoubleSide;
+  scatter(pipe, pipeMat, 12, (d, i) => {
+    const c = i % 4, k = Math.floor(i / 4);
+    d.position.set((c % 2 ? 1 : -1) * (half - 3), k === 2 ? 0.93 : 0.34, (c < 2 ? -1 : 1) * (half - 1.6) + (k === 2 ? 0 : (k - 0.5) * 0.72) * (c < 2 ? 1 : -1));
+    d.rotation.z = Math.PI / 2;
+  });
 }
