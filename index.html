@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TASK FORCE: MODERN FRONTLINE — 3D Tactical FPS</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230a0d10'/><path d='M16 4v24M4 16h24' stroke='%23f59e0b' stroke-width='3'/><circle cx='16' cy='16' r='6' fill='none' stroke='%23f59e0b' stroke-width='2'/></svg>" />
+    <meta name="description" content="3D browser FPS blending Call of Duty Mobile and Modern Warfare with procedural PBR materials, noise-displaced terrain, and skeletal-rigged operators." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="game-container"></div>
+
+    <!-- Damage Vignette -->
+    <div id="damage-vignette"></div>
+
+    <!-- In-Game Tactical HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Scoreboard Bar (CODM/MW Style) -->
+      <div class="hud-top-bar">
+        <div class="team-score ally">
+          <span class="team-tag">TF-141</span>
+          <span id="score-ally" class="score-num">0</span>
+        </div>
+        <div class="match-clock">
+          <div id="match-timer">03:00</div>
+          <div class="mode-label">TDM // 30</div>
+        </div>
+        <div class="team-score enemy">
+          <span id="score-enemy" class="score-num">0</span>
+          <span class="team-tag">KORTAC</span>
+        </div>
+      </div>
+
+      <!-- Top-Left Minimap Radar -->
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="148" height="148"></canvas>
+        <div id="uav-status" class="uav-badge hidden">UAV ONLINE</div>
+      </div>
+
+      <!-- Top-Right Killfeed & K/D -->
+      <div class="top-right-panel">
+        <div class="kd-pill">K <span id="hud-kills">0</span> / D <span id="hud-deaths">0</span></div>
+        <div id="killfeed" class="killfeed"></div>
+      </div>
+
+      <!-- Center Crosshair & Hitmarkers -->
+      <div id="crosshair">
+        <div class="ch-line ch-top"></div>
+        <div class="ch-line ch-bottom"></div>
+        <div class="ch-line ch-left"></div>
+        <div class="ch-line ch-right"></div>
+        <div class="ch-dot"></div>
+      </div>
+      <div id="hitmarker" class="hidden">
+        <span class="hm-diag hm-1"></span>
+        <span class="hm-diag hm-2"></span>
+        <span class="hm-diag hm-3"></span>
+        <span class="hm-diag hm-4"></span>
+      </div>
+
+      <!-- Respawn Banner -->
+      <div id="respawn-banner" class="hidden">KIA — REDEPLOYING...</div>
+
+      <!-- Bottom-Left Health & Tactical Controls -->
+      <div class="hud-bottom-left">
+        <div class="hp-row">
+          <span class="hp-label">ARMOR / HP</span>
+          <span id="hud-hp" class="hp-val">100</span>
+        </div>
+        <div class="hp-bar-track">
+          <div id="hud-hp-fill" class="hp-bar-fill"></div>
+        </div>
+        <div class="controls-hint">WASD Move · SHIFT Tact-Sprint · C Crouch · RMB ADS · R Reload · 1-3 Weapons</div>
+      </div>
+
+      <!-- Bottom-Right Weapon & Scorestreaks -->
+      <div class="hud-bottom-right">
+        <div class="streaks-row">
+          <div id="streak-uav" class="streak-slot">
+            <span class="streak-key">4</span>
+            <span class="streak-name">UAV (300)</span>
+          </div>
+          <div id="streak-airstrike" class="streak-slot">
+            <span class="streak-key">5</span>
+            <span class="streak-name">AIRSTRIKE (500)</span>
+          </div>
+          <div class="streak-pts">PTS: <span id="hud-streak-pts">0</span></div>
+        </div>
+        <div class="weapon-panel">
+          <div class="weapon-meta">
+            <span id="hud-weapon-cat" class="weapon-cat">ASSAULT RIFLE</span>
+            <span id="hud-weapon-name" class="weapon-name">M4A1 TACTICAL</span>
+          </div>
+          <div class="ammo-readout">
+            <span id="hud-ammo-mag" class="ammo-mag">30</span>
+            <span class="ammo-sep">/</span>
+            <span id="hud-ammo-res" class="ammo-res">150</span>
+          </div>
+        </div>
+        <div id="reload-indicator" class="reload-indicator hidden">RELOADING...</div>
+      </div>
+    </div>
+
+    <!-- Lobby / Gunsmith Overlay -->
+    <div id="lobby-overlay" class="overlay">
+      <div class="lobby-left">
+        <div class="brand-kicker">MODERN FRONTLINE // 3D WEBGL</div>
+        <h1 class="game-title">TASK FORCE<br /><span>ZERO</span></h1>
+        <p class="game-sub">
+          Procedural PBR Combat Arena · Noise-Displaced Terrain &amp; Cover · Skeletal-Rigged Operators
+        </p>
+
+        <div class="loadout-section">
+          <div class="section-label">SELECT PRIMARY LOADOUT</div>
+          <div class="weapon-cards">
+            <button class="weapon-card active" data-weapon="m4a1">
+              <div class="wc-title">M4A1 TACTICAL</div>
+              <div class="wc-sub">Assault Rifle · Balanced · Holo Sight</div>
+            </button>
+            <button class="weapon-card" data-weapon="mp5">
+              <div class="wc-title">QQ9 / MP5</div>
+              <div class="wc-sub">SMG · High RPM · Fast Mobility</div>
+            </button>
+            <button class="weapon-card" data-weapon="ax50">
+              <div class="wc-title">AX-50 / DL Q33</div>
+              <div class="wc-sub">Sniper · High Damage · 24° Scope</div>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-deploy" class="btn-primary">DEPLOY TO SHOOT HOUSE</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <h2>MATCH PAUSED</h2>
+        <p>Click Resume to lock cursor and return to combat.</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-restart" class="btn-secondary">RESTART MATCH</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match End Overlay -->
+    <div id="end-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <h2 id="end-title">VICTORY</h2>
+        <div class="end-scores">
+          <span>TF-141: <strong id="end-ally">0</strong></span>
+          <span>KORTAC: <strong id="end-enemy">0</strong></span>
+        </div>
+        <p id="end-kd">Eliminations: 0 · Deaths: 0</p>
+        <button id="btn-play-again" class="btn-primary">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
